@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detector de Hongos Chilenos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .upload-area {
+            border: 3px dashed #007bff;
+            border-radius: 10px;
+            padding: 50px;
+            text-align: center;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            background-color: #e9ecef;
+            border-color: #0056b3;
+        }
+        .upload-area.dragover {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+        }
+        .preview-image {
+            max-width: 300px;
+            max-height: 300px;
+            margin: 20px auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .confidence-bar {
+            height: 25px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        .species-info {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .toxic-warning {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        .safe-info {
+            background-color: #d1edff;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <!-- Header -->
+                <div class="text-center mb-5">
+                    <h1 class="display-4 text-primary">🍄 Detector de Hongos Chilenos</h1>
+                    <p class="lead">Identifica 4 especies de hongos chilenos usando inteligencia artificial</p>
+                    <p class="text-muted">Modelo entrenado con 839 imágenes • Precisión: 74.5%</p>
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Advertencia:</strong> Este modelo es solo para fines educativos.
+                        Nunca consumas hongos silvestres sin confirmación de un experto micólogo.
+                    </div>
+                </div>
+
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div id="uploadContent">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                        <h4>Arrastra una imagen aquí o haz clic para seleccionar</h4>
+                        <p class="text-muted">Acepta JPG, PNG, WebP (máximo 16MB)</p>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                </div>
+
+                <!-- Preview -->
+                <div id="previewArea" style="display: none;">
+                    <div class="text-center">
+                        <img id="previewImage" class="preview-image img-fluid">
+                        <div class="mt-3">
+                            <button id="analyzeBtn" class="btn btn-primary btn-lg">
+                                🔍 Analizar Hongo
+                            </button>
+                            <button id="clearBtn" class="btn btn-outline-secondary btn-lg ms-2">
+                                🗑️ Limpiar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading -->
+                <div id="loadingArea" style="display: none;">
+                    <div class="text-center">
+                        <div class="loader"></div>
+                        <h5>Analizando imagen...</h5>
+                        <p class="text-muted">El modelo está identificando la especie</p>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div id="resultArea" style="display: none;">
+                    <div class="result-card">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h3>🎯 Identificación</h3>
+                                <h4 id="speciesName"></h4>
+                                <h5 id="commonName" class="text-light"></h5>
+                                <div class="mt-3">
+                                    <span>Confianza: </span>
+                                    <span id="confidenceText" class="h5"></span>
+                                </div>
+                                <div class="confidence-bar bg-light mt-2">
+                                    <div id="confidenceBar" class="bg-success h-100"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h5>📊 Probabilidades</h5>
+                                <div class="mb-1">
+                                    <span>Agaricus campestris:</span>
+                                    <span id="agaricusProb" class="float-end"></span>
+                                </div>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    <div id="agaricusBar" class="progress-bar bg-success"></div>
+                                </div>
+                                <div class="mb-1">
+                                    <span>Amanita muscaria:</span>
+                                    <span id="amanitaProb" class="float-end"></span>
+                                </div>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    <div id="amanitaBar" class="progress-bar bg-danger"></div>
+                                </div>
+                                <div class="mb-1">
+                                    <span>Lactarius deliciosus:</span>
+                                    <span id="lactariusProb" class="float-end"></span>
+                                </div>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    <div id="lactariusBar" class="progress-bar bg-success"></div>
+                                </div>
+                                <div class="mb-1">
+                                    <span>Suillus luteus:</span>
+                                    <span id="suillusProb" class="float-end"></span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div id="suillusBar" class="progress-bar bg-success"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Species Info -->
+                    <div id="speciesInfoArea"></div>
+                </div>
+
+                <!-- Species Reference -->
+                <div class="mt-5">
+                    <h3 class="text-center mb-4">📚 Especies Reconocidas (4 especies chilenas)</h3>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">🟢 Agaricus campestris</h5>
+                                </div>
+                                <div class="card-body">
+                                    <h6>Champiñón silvestre</h6>
+                                    <p><strong>Características:</strong> Sombrero blanco-cremoso, laminillas rosadas</p>
+                                    <p><strong>Hábitat:</strong> Praderas y pastizales de Chile</p>
+                                    <span class="badge bg-success">COMESTIBLE</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header bg-danger text-white">
+                                    <h5 class="mb-0">🔴 Amanita muscaria</h5>
+                                </div>
+                                <div class="card-body">
+                                    <h6>Matamoscas</h6>
+                                    <p><strong>Características:</strong> Rojo con puntos blancos, muy tóxico</p>
+                                    <p><strong>Hábitat:</strong> Bosques de pino y eucalipto en Chile</p>
+                                    <span class="badge bg-danger">TÓXICO</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">🟢 Lactarius deliciosus</h5>
+                                </div>
+                                <div class="card-body">
+                                    <h6>Níscalo</h6>
+                                    <p><strong>Características:</strong> Hongo naranja con látex dulce característico</p>
+                                    <p><strong>Hábitat:</strong> Bosques de pino en Chile</p>
+                                    <span class="badge bg-success">COMESTIBLE</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">🟢 Suillus luteus</h5>
+                                </div>
+                                <div class="card-body">
+                                    <h6>Hongo del pino</h6>
+                                    <p><strong>Características:</strong> Amarillo-marrón con superficie viscosa</p>
+                                    <p><strong>Hábitat:</strong> Bajo pinos en Chile</p>
+                                    <span class="badge bg-success">COMESTIBLE</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://kit.fontawesome.com/your-fontawesome-kit.js"></script>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewArea = document.getElementById('previewArea');
+        const previewImage = document.getElementById('previewImage');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loadingArea = document.getElementById('loadingArea');
+        const resultArea = document.getElementById('resultArea');
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        let selectedFile = null;
+
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                alert('Por favor selecciona una imagen válida');
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                uploadArea.style.display = 'none';
+                previewArea.style.display = 'block';
+                resultArea.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        analyzeBtn.addEventListener('click', () => {
+            if (!selectedFile) {
+                alert('Por favor selecciona una imagen primero');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('imagen', selectedFile);
+
+            previewArea.style.display = 'none';
+            loadingArea.style.display = 'block';
+
+            fetch('/predecir', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                loadingArea.style.display = 'none';
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    previewArea.style.display = 'block';
+                } else {
+                    showResults(data);
+                }
+            })
+            .catch(error => {
+                loadingArea.style.display = 'none';
+                alert('Error en la predicción: ' + error.message);
+                previewArea.style.display = 'block';
+                console.error('Error:', error);
+            });
+        });
+
+        function showResults(data) {
+            // Update main result
+            document.getElementById('speciesName').textContent = data.especie;
+            document.getElementById('commonName').textContent = data.nombre_comun;
+            document.getElementById('confidenceText').textContent = Math.round(data.confianza * 100) + '%';
+
+            // Update confidence bar
+            const confidenceBar = document.getElementById('confidenceBar');
+            confidenceBar.style.width = (data.confianza * 100) + '%';
+            confidenceBar.className = data.confianza > 0.7 ? 'bg-success h-100' : 'bg-warning h-100';
+
+            // Update probability bars for all 4 species
+            document.getElementById('agaricusProb').textContent = Math.round(data.probabilidades.agaricus_campestris * 100) + '%';
+            document.getElementById('agaricusBar').style.width = (data.probabilidades.agaricus_campestris * 100) + '%';
+
+            document.getElementById('amanitaProb').textContent = Math.round(data.probabilidades.amanita_muscaria * 100) + '%';
+            document.getElementById('amanitaBar').style.width = (data.probabilidades.amanita_muscaria * 100) + '%';
+
+            document.getElementById('lactariusProb').textContent = Math.round(data.probabilidades.lactarius_deliciosus * 100) + '%';
+            document.getElementById('lactariusBar').style.width = (data.probabilidades.lactarius_deliciosus * 100) + '%';
+
+            document.getElementById('suillusProb').textContent = Math.round(data.probabilidades.suillus_luteus * 100) + '%';
+            document.getElementById('suillusBar').style.width = (data.probabilidades.suillus_luteus * 100) + '%';
+
+            // Update species info
+            const speciesInfoArea = document.getElementById('speciesInfoArea');
+            const isToxic = data.toxicidad.includes('TOXICO');
+
+            speciesInfoArea.innerHTML = `
+                <div class="${isToxic ? 'toxic-warning' : 'safe-info'}">
+                    <h5>📋 Información de la Especie</h5>
+                    <p><strong>Descripción:</strong> ${data.descripcion}</p>
+                    <p><strong>Hábitat:</strong> ${data.habitat}</p>
+                    <p><strong>Estado:</strong> <span class="badge bg-${data.color_seguridad}">${data.toxicidad}</span></p>
+                    ${isToxic ? '<p><strong>⚠️ ADVERTENCIA:</strong> Esta especie es altamente tóxica. Nunca la consumas.</p>' :
+                              '<p><strong>ℹ️ NOTA:</strong> Aunque sea comestible, siempre confirma con un experto antes de consumir.</p>'}
+                </div>
+            `;
+
+            resultArea.style.display = 'block';
+        }
+
+        clearBtn.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = '';
+            previewArea.style.display = 'none';
+            resultArea.style.display = 'none';
+            uploadArea.style.display = 'block';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "total_especies": 4,
+    "lugar": "Chile",
+    "calidad": "research",
+    "created_by": "Sistema automático"
+  },
+  "especies": {
+    "Agaricus campestris": {
+      "folder_name": "agaricus_campestris",
+      "max_photos": 300,
+      "nombre_comun": "Champiñón silvestre",
+      "toxicidad": "COMESTIBLE",
+      "color_seguridad": "success",
+      "descripcion": "Hongo comestible con sombrero blanco-cremoso",
+      "habitat": "Praderas y pastizales de Chile",
+      "activo": true
+    },
+    "Amanita muscaria": {
+      "folder_name": "amanita_muscaria",
+      "max_photos": 300,
+      "nombre_comun": "Matamoscas",
+      "toxicidad": "TOXICO - PELIGROSO",
+      "color_seguridad": "danger",
+      "descripcion": "Hongo icónico rojo con puntos blancos, altamente tóxico",
+      "habitat": "Bosques de pino y eucalipto en Chile",
+      "activo": true
+    },
+    "Lactarius deliciosus": {
+      "folder_name": "lactarius_deliciosus",
+      "max_photos": 200,
+      "nombre_comun": "Níscalo",
+      "toxicidad": "COMESTIBLE",
+      "color_seguridad": "success",
+      "descripcion": "Hongo comestible de color naranja rojizo muy apreciado",
+      "habitat": "Bosques de pinos y coníferas en sur de Chile",
+      "activo": true
+    },
+    "Suillus luteus": {
+      "folder_name": "suillus_luteus",
+      "max_photos": 200,
+      "nombre_comun": "Hongo mantecoso",
+      "toxicidad": "COMESTIBLE",
+      "color_seguridad": "success",
+      "descripcion": "Hongo comestible con sombrero viscoso característico de Chile",
+      "habitat": "Bosques de pinos en centro y sur de Chile",
+      "activo": true
+    }
+  }
+}
